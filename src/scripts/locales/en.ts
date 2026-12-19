@@ -36,7 +36,6 @@ export const en = (f: Figures): LocaleContent => ({
     colItem: "Item",
     colMonth: "Monthly (₸)",
     colYear: "Yearly (₸)",
-    colFx: "USD / EUR",
 
     employerSectionTitle: "Employer Contributions & Taxes",
     employeeSectionTitle: "Withheld from your salary",

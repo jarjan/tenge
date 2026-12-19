@@ -36,7 +36,6 @@ export const ru = (f: Figures): LocaleContent => ({
     colItem: "Наименование",
     colMonth: "В месяц (₸)",
     colYear: "В год (₸)",
-    colFx: "USD / EUR",
 
     employerSectionTitle: "Налоги и отчисления работодателя",
     employeeSectionTitle: "Удерживается из зарплаты",

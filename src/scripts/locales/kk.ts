@@ -37,7 +37,6 @@ export const kk = (f: Figures) => ({
     colItem: "Төлем түрі",
     colMonth: "Айына (₸)",
     colYear: "Жылына (₸)",
-    colFx: "USD / EUR",
 
     employerSectionTitle: "Жұмыс берушінің қосымша салықтары",
     employeeSectionTitle: "Жалақыдан ұсталады",

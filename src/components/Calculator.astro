@@ -9,7 +9,7 @@ import { calculate, copyFor, lowestAmount, type CalcParams } from "../scripts/pa
  * Server-rendered first paint. In the browser ui.ts keeps it up to date through
  * data attributes:
  *   data-i18n, data-i18n-label   path of the text or aria-label in the copy
- *   data-amount + data-format    breakdown field, shown as "month", "year" or "fx"
+ *   data-amount + data-format    breakdown field, shown as "month", "year", "fx" or "fxYear"
  */
 interface Props {
   params: CalcParams;
@@ -199,7 +199,6 @@ const ratesText = `1$ ≈ ${money(DEFAULT_RATES.usd)} · 1€ ≈ ${money(DEFAUL
             <th class="col-bar" aria-hidden="true"></th>
             <th class="col-num" data-i18n="calculator.colMonth">{t.colMonth}</th>
             <th class="col-num col-year" data-i18n="calculator.colYear">{t.colYear}</th>
-            <th class="col-num col-fx" data-i18n="calculator.colFx">{t.colFx}</th>
           </tr>
         </thead>
         <tbody>
@@ -228,9 +227,14 @@ const ratesText = `1$ ≈ ${money(DEFAULT_RATES.usd)} · 1€ ≈ ${money(DEFAUL
                     </div>
                   )}
                 </td>
-                <td class:list={["col-num", sign]} data-amount={amount} data-format="month">{money(b[amount])}</td>
-                <td class:list={["col-num col-year", sign]} data-amount={amount} data-format="year">{money(b[amount] * 12)}</td>
-                <td class="col-num col-fx" data-amount={amount} data-format="fx">{fx(b[amount])}</td>
+                <td class:list={["col-num", sign]}>
+                  <span data-amount={amount} data-format="month">{money(b[amount])}</span>
+                  <div class="cell-fx" data-amount={amount} data-format="fx">{fx(b[amount])}</div>
+                </td>
+                <td class:list={["col-num col-year", sign]}>
+                  <span data-amount={amount} data-format="year">{money(b[amount] * 12)}</span>
+                  <div class="cell-fx" data-amount={amount} data-format="fxYear">{fx(b[amount] * 12)}</div>
+                </td>
               </tr>
             );
           })}

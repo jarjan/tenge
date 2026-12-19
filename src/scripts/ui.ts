@@ -73,6 +73,7 @@ function renderFigures(b: SalaryBreakdown): void {
     month: money,
     year: (value) => money(value * 12),
     fx: (value) => `≈ ${formatUsdEur(value, rates)}`,
+    fxYear: (value) => `≈ ${formatUsdEur(value * 12, rates)}`,
   };
   all("[data-amount]").forEach((el) => {
     el.textContent = formats[el.dataset.format!](b[el.dataset.amount as AmountKey]);

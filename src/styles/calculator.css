@@ -425,12 +425,16 @@
   font-variant-numeric: tabular-nums;
 }
 
-.flow-table td.col-fx {
-  font-size: 0.78rem;
+/* USD/EUR value under a tenge amount */
+.cell-fx {
+  margin-top: 1px;
+  font-size: 0.72rem;
+  font-weight: 400;
+  font-variation-settings: normal;
   color: var(--text-muted);
 }
 
-.flow-table td.minus::before {
+.flow-table td.minus > span::before {
   content: "−\2009";
   color: var(--text-muted);
 }
@@ -457,7 +461,7 @@
   color: var(--text-primary);
 }
 
-.row-total .col-num:not(.col-fx) {
+.row-total .col-num {
   font-variation-settings: var(--shape-sharp);
 }
 
@@ -465,7 +469,7 @@
   border-bottom: 0;
 }
 
-.row-net .col-num:not(.col-fx) {
+.row-net .col-num {
   color: var(--flow-yours);
   font-size: 1rem;
 }
@@ -634,11 +638,6 @@
 
   .kpi-net .kpi-value {
     font-size: 2.2rem;
-  }
-
-  /* The USD/EUR column is already shown in the headline figures */
-  .flow-table .col-fx {
-    display: none;
   }
 }
 
