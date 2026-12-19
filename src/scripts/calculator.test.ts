@@ -4,6 +4,7 @@ import {
   calculateFromGross as fromGross,
   calculateFromNet as fromNet,
   clampAmount,
+  minAmount,
   type CalculationOptions,
 } from "./calculator";
 import { TAX_RULES_2026, TAX_RULES_2027, ipnMonthlyThreshold } from "./tax-rules";
@@ -138,5 +139,14 @@ describe("2027 rules", () => {
   it("match the minimum wage reference example", () => {
     const b = fromGross(110000, options);
     expect(b).toMatchObject({ ipn: 0, netSalary: 96800, totalEmployerTaxes: 19558 });
+  });
+});
+
+describe("minAmount", () => {
+  it("is the minimum wage in gross mode and what is left of it in net mode", () => {
+    expect(minAmount("gross", { rules })).toBe(85000);
+    expect(minAmount("net", { rules })).toBe(74800);
+    expect(minAmount("net", { rules, useStandardDeduction: false })).toBe(67320);
+    expect(minAmount("net", { rules: TAX_RULES_2027 })).toBe(96800);
   });
 });

@@ -19,8 +19,9 @@ export const kk = (f: Figures) => ({
     netInputHelp: "Қолға алатын айлық жалақыңызды енгізіңіз:",
     grossInputHelp: "Окладыңызды (салыққа дейінгі) енгізіңіз:",
     mzpPresetLabel: `ЕТЖ (${f.rules.mzp / 1000} мың)`,
-    // Uses a {min} placeholder
+    // Both warnings use a {min} placeholder
     minSalaryWarning: "Ең төменгі жалақыдан ({min}) кем емес",
+    minNetSalaryWarning: "Қолға алатын ең төменгі жалақыдан ({min}) кем емес",
 
     deductionLabel: `${f.deductionMrp} АЕК базалық шегерім`,
     deductionHint: `Салықты ${f.deductionSaving}-ге азайтады (${f.deductionAmount} шегерім базасы)`,

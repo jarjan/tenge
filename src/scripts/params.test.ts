@@ -23,6 +23,7 @@ describe("parseCalcParams", () => {
     expect(parse("amount=99999999999999").amount).toBe(MAX_AMOUNT);
     expect(parse("lang=de").locale).toBe("kk");
     expect(parse("deduction=0").useDeduction).toBe(false);
+    expect(parse("mode=net&amount=74800").amount).toBe(74800);
   });
 });
 

@@ -2,6 +2,7 @@ import {
   calculateFromGross,
   calculateFromNet,
   clampAmount,
+  minAmount,
   type CalcMode,
   type CalculationOptions,
   type SalaryBreakdown,
@@ -32,9 +33,9 @@ export function calculate(p: CalcParams): SalaryBreakdown {
   return calculateFrom(p.amount, calculationOptions(p));
 }
 
-/** Lowest amount the user may enter: the minimum wage */
-export function lowestAmount(p: Pick<CalcParams, "taxYear">): number {
-  return rulesForYear(p.taxYear).mzp;
+/** Lowest amount the user may enter with these settings */
+export function lowestAmount(p: OptionParams & Pick<CalcParams, "mode">): number {
+  return minAmount(p.mode, calculationOptions(p));
 }
 
 export function copyFor(p: CalcParams): LocaleContent {

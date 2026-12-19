@@ -20,6 +20,7 @@ export const en = (f: Figures): LocaleContent => ({
     grossInputHelp: "Enter monthly gross contract salary:",
     mzpPresetLabel: `Min Wage (${f.rules.mzp / 1000}k)`,
     minSalaryWarning: "Minimum salary in Kazakhstan is {min}",
+    minNetSalaryWarning: "Minimum take-home salary in Kazakhstan is {min}",
 
     deductionLabel: `${f.deductionMrp} MRP basic tax deduction`,
     deductionHint: `Reduces income tax by ${f.deductionSaving}/mo (${f.deductionAmount} deduction base)`,

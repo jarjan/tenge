@@ -20,6 +20,7 @@ export const ru = (f: Figures): LocaleContent => ({
     grossInputHelp: "Введите сумму оклада до вычета налогов:",
     mzpPresetLabel: `МЗП (${f.rules.mzp / 1000} тыс.)`,
     minSalaryWarning: "Не менее минимальной зарплаты ({min})",
+    minNetSalaryWarning: "Не менее минимальной зарплаты на руки ({min})",
 
     deductionLabel: `Базовый налоговый вычет ${f.deductionMrp} МРП`,
     deductionHint: `Уменьшает налог на ${f.deductionSaving} в месяц (база вычета ${f.deductionAmount})`,

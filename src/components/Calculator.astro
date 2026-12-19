@@ -24,6 +24,7 @@ const money = (value: number) => formatTenge(value, locale);
 const fx = (value: number) => `≈ ${formatUsdEur(value, DEFAULT_RATES)}`;
 
 const min = lowestAmount(params);
+const minWarning = mode === "net" ? t.minNetSalaryWarning : t.minSalaryWarning;
 const presets = [200000, 350000, 500000, 1000000, 2000000];
 
 const bars = new Map(flowBars(b).map((bar) => [bar.key, bar]));
@@ -120,7 +121,7 @@ const ratesText = `1$ ≈ ${money(DEFAULT_RATES.usd)} · 1€ ≈ ${money(DEFAUL
           <span class="currency-badge" aria-hidden="true">₸</span>
         </div>
         <div id="min-salary-warning" class="min-salary-hint" role="status" hidden>
-          {t.minSalaryWarning.replace("{min}", money(min))}
+          {minWarning.replace("{min}", money(min))}
         </div>
       </div>
 

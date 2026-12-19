@@ -121,6 +121,15 @@ export function calculateFromNet(
   return calculateFromGross(high, options);
 }
 
+/**
+ * Lowest accepted salary input: 1 МЗП as a gross salary, or what is left of it
+ * after deductions when the user enters take-home pay.
+ */
+export function minAmount(mode: CalcMode, options: CalculationOptions = {}): number {
+  const { mzp } = options.rules ?? currentRules();
+  return mode === "gross" ? mzp : Math.round(calculateFromGross(mzp, options).netSalary);
+}
+
 /** Clamps a raw salary amount into the supported [min, MAX_AMOUNT] range */
 export function clampAmount(value: number, min: number): number {
   return Number.isFinite(value) ? clamp(Math.round(value), min, MAX_AMOUNT) : min;

@@ -40,7 +40,8 @@ function renderControls(): void {
   byId("input-help-text").textContent = isNet ? calculator.netInputHelp : calculator.grossInputHelp;
 
   const warning = byId("min-salary-warning");
-  warning.textContent = calculator.minSalaryWarning.replace("{min}", money(min));
+  const warningText = isNet ? calculator.minNetSalaryWarning : calculator.minSalaryWarning;
+  warning.textContent = warningText.replace("{min}", money(min));
   warning.hidden = state.amount === 0 || state.amount >= min;
 
   for (const mode of ["net", "gross"] as const) {
@@ -49,6 +50,7 @@ function renderControls(): void {
     button.setAttribute("aria-checked", String(state.mode === mode));
   }
 
+  byId("preset-min").dataset.value = String(min);
   all<HTMLButtonElement>(".preset-chip").forEach((chip) => {
     const value = Number(chip.dataset.value);
     chip.classList.toggle("active", value === state.amount);
@@ -145,8 +147,12 @@ function applyTranslations(): void {
 
 /** Applies a choice made outside the salary input, keeping the amount valid */
 function changeState(changes: Partial<CalcParams>): void {
+  const wasLowest = state.amount === lowestAmount(state);
   Object.assign(state, changes);
-  state.amount = clampAmount(state.amount, lowestAmount(state));
+
+  const min = lowestAmount(state);
+  const keepLowest = wasLowest && changes.amount === undefined;
+  state.amount = keepLowest ? min : clampAmount(state.amount, min);
 
   renderSalaryInput();
   render();
