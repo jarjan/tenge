@@ -166,11 +166,12 @@ const ratesText = `1$ ≈ ${money(DEFAULT_RATES.usd)} · 1€ ≈ ${money(DEFAUL
         <div class:list={["kpi", { "kpi-net": amount === "netSalary" }]}>
           <span class="kpi-label" data-i18n={`calculator.${label}`}>{t[label]}</span>
           <span class="kpi-value" data-amount={amount} data-format="month" aria-live={amount === "netSalary" ? "polite" : undefined}>{money(b[amount])}</span>
-          <span class="kpi-sub">
+          <span class="kpi-sub" data-amount={amount} data-format="fx">{fx(b[amount])}</span>
+          <span class="kpi-sub kpi-year">
             <span data-amount={amount} data-format="year">{money(b[amount] * 12)}</span>
             <span data-i18n="calculator.perYearShort">{t.perYearShort}</span>
           </span>
-          <span class="kpi-sub" data-amount={amount} data-format="fx">{fx(b[amount])}</span>
+          <span class="kpi-sub" data-amount={amount} data-format="fxYear">{fx(b[amount] * 12)}</span>
         </div>
       ))}
     </section>

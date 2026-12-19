@@ -281,20 +281,27 @@
 
 /* Headline figures */
 .kpi-row {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 1.5rem;
   padding-bottom: 1.25rem;
   border-bottom: 2px solid var(--text-primary);
 }
 
+/* At least as wide as its numbers, so large amounts wrap to a new line */
 .kpi {
   display: flex;
+  flex: 1 0 0;
   flex-direction: column;
-  min-width: 0;
+  min-width: max-content;
+}
+
+.kpi-net {
+  flex-grow: 1.35;
 }
 
 .kpi-label {
+  contain: inline-size; /* a long label wraps instead of widening the column */
   font-size: 0.8rem;
   color: var(--text-secondary);
   margin-bottom: 0.15rem;
@@ -323,6 +330,11 @@
   font-size: 0.8rem;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kpi-year {
+  margin-top: 0.35rem;
 }
 
 /* The one-line takeaway */
@@ -703,12 +715,11 @@
   }
 
   .kpi-row {
-    grid-template-columns: 1fr 1fr;
     gap: 1rem;
   }
 
   .kpi-net {
-    grid-column: 1 / -1;
+    flex-basis: 100%;
   }
 
   .kpi-value {

@@ -6,7 +6,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 - Add the 2027 rules (МЗП 110 000 ₸, МРП 4 693 ₸, ОПВР 4.5%); the site switches on 1 January, Kazakhstan time
 - Accept take-home pay down to what is left of the minimum wage (74 800 ₸ in 2026), and make the МЗП preset follow the mode
-- Show yearly USD/EUR amounts in the table, and show them on small screens too
+- Show yearly USD/EUR amounts in the headline figures and the table, on small screens too
+- Fix headline figures overlapping when the amounts are very large
 - Add an ОПВР toggle for employees born before 1975 (`?opvr=false`)
 - Fix tax explanations closing as soon as they are tapped; open them with Enter or Space too
 - Fix the share image bar overflowing, use current exchange rates and the site's colours
