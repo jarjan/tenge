@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LOCALES, getTranslations } from "./i18n";
-import { TAX_RULES_2026 } from "./tax-rules";
+import { TAX_RULES_2026, TAX_RULES_2027 } from "./tax-rules";
 
 function flatten(obj: object, prefix = ""): Record<string, unknown> {
   return Object.entries(obj).reduce<Record<string, unknown>>((acc, [key, value]) => {
@@ -31,11 +31,16 @@ describe("translations", () => {
     }
   });
 
-  it("reflect the rules in user-facing copy", () => {
+  it("reflect the rules of the given year", () => {
     const ru2026 = getTranslations("ru", TAX_RULES_2026).calculator;
     expect(ru2026.deductionLabel).toContain("30 МРП");
     expect(ru2026.deductionHint).toMatch(/129\s750/);
     expect(getTranslations("en", TAX_RULES_2026).calculator.so).toBe("SO (5%)");
     expect(getTranslations("kk", TAX_RULES_2026).calculator.opvr).toContain("3.5%");
+
+    const ru2027 = getTranslations("ru", TAX_RULES_2027);
+    expect(ru2027.meta.description).toContain("2027");
+    expect(ru2027.calculator.mzpPresetLabel).toContain("110");
+    expect(ru2027.calculator.opvr).toContain("4.5%");
   });
 });

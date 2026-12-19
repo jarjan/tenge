@@ -58,8 +58,19 @@ export const TAX_RULES_2026: TaxRules = {
   snMinBaseMrp: 14,
 };
 
+/**
+ * 2027: new МЗП and МРП (budget law No. 14-I of 30 November 2026), ОПВР rises to 4.5%.
+ */
+export const TAX_RULES_2027: TaxRules = {
+  ...TAX_RULES_2026,
+  taxYear: 2027,
+  mrp: 4693,
+  mzp: 110000,
+  opvrRate: 0.045,
+};
+
 /** Known rules, oldest first */
-const ALL_RULES: readonly TaxRules[] = [TAX_RULES_2026];
+const ALL_RULES: readonly TaxRules[] = [TAX_RULES_2026, TAX_RULES_2027];
 
 /** Rules for a tax year; years outside the known range use the nearest known one */
 export function rulesForYear(year: number): TaxRules {

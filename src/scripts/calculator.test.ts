@@ -6,7 +6,7 @@ import {
   clampAmount,
   type CalculationOptions,
 } from "./calculator";
-import { TAX_RULES_2026, ipnMonthlyThreshold } from "./tax-rules";
+import { TAX_RULES_2026, TAX_RULES_2027, ipnMonthlyThreshold } from "./tax-rules";
 
 // Pinned to 2026 so these tests give the same result in any year
 const rules = TAX_RULES_2026;
@@ -121,5 +121,22 @@ describe("clampAmount", () => {
     expect(clampAmount(Number.POSITIVE_INFINITY, 85000)).toBe(85000);
     expect(clampAmount(1e20, 85000)).toBe(MAX_AMOUNT);
     expect(clampAmount(123456.7, 85000)).toBe(123457);
+  });
+});
+
+describe("2027 rules", () => {
+  const options = { rules: TAX_RULES_2027 };
+
+  // Reference example from bizmedia.kz
+  it("match the 300 000 ₸ reference example", () => {
+    const b = fromGross(300000, options);
+    expect(b).toMatchObject({ ipn: 12321, netSalary: 251679, opvr: 13500, so: 13500, oosms: 9000, sn: 15840 });
+    expect(b.totalEmployerCost).toBe(351840);
+  });
+
+  // Reference example from pro1c.kz
+  it("match the minimum wage reference example", () => {
+    const b = fromGross(110000, options);
+    expect(b).toMatchObject({ ipn: 0, netSalary: 96800, totalEmployerTaxes: 19558 });
   });
 });
