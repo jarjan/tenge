@@ -54,3 +54,26 @@ export function flowShares(b: SalaryBreakdown): { net: number; pension: number }
     pension: ((b.opv + b.opvr) / b.totalEmployerCost) * 100,
   };
 }
+
+/**
+ * Splits a fixed-width bar between values. Zero values take no space, tiny ones
+ * stay visible, and the segments with their gaps always fill the width exactly.
+ */
+export function barSegments(
+  values: number[],
+  totalWidth: number,
+  gap = 4,
+  minWidth = 6,
+): { x: number; width: number }[] {
+  const visible = values.filter((v) => v > 0);
+  const total = visible.reduce((sum, v) => sum + v, 0);
+  const space = totalWidth - gap * (visible.length - 1) - minWidth * visible.length;
+
+  let x = 0;
+  return values.map((value) => {
+    if (value <= 0) return { x, width: 0 };
+    const segment = { x, width: minWidth + (value / total) * space };
+    x += segment.width + gap;
+    return segment;
+  });
+}

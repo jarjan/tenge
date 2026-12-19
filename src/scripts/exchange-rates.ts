@@ -4,10 +4,10 @@ export interface ExchangeRates {
   isLive: boolean;
 }
 
-// Offline fallback, approximate market rates as of September 2026
+// Offline fallback, approximate market rates as of December 2026
 export const DEFAULT_RATES: ExchangeRates = {
-  usd: 445,
-  eur: 505,
+  usd: 463,
+  eur: 496,
   isLive: false,
 };
 
@@ -44,6 +44,17 @@ interface CachedRates {
 }
 
 const isFresh = (cached: CachedRates): boolean => Date.now() - cached.timestamp < CACHE_TTL_MS;
+
+let serverCache: CachedRates | null = null;
+
+/** Current rates for server-rendered output, kept in memory between requests */
+export async function fetchServerRates(): Promise<ExchangeRates> {
+  if (serverCache && isFresh(serverCache)) return serverCache.rates;
+
+  const rates = await requestRates(2000);
+  if (rates) serverCache = { rates, timestamp: Date.now() };
+  return serverCache?.rates ?? DEFAULT_RATES;
+}
 
 function readBrowserCache(): CachedRates | null {
   try {

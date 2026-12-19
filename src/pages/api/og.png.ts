@@ -1,14 +1,32 @@
 import type { APIRoute } from "astro";
 import { Resvg } from "@resvg/resvg-js";
-import fs from "node:fs";
 import path from "node:path";
-import { DEFAULT_RATES } from "../../scripts/exchange-rates";
+import { fetchServerRates } from "../../scripts/exchange-rates";
+import { barSegments } from "../../scripts/flow";
 import { formatTenge, formatUsdEur } from "../../scripts/format";
 import { calculate, copyFor, parseCalcParams } from "../../scripts/params";
 
 export const prerender = false;
 
-// Helper to escape XML special characters
+// Same palette as the dark theme in global.css
+const COLORS = {
+  page: "#151a18",
+  surface: "#1d2421",
+  inset: "#151a18",
+  chip: "#27302c",
+  border: "#29322e",
+  borderStrong: "#3a4540",
+  text: "#e6ebe8",
+  textSecondary: "#a6b0ab",
+  textMuted: "#78837d",
+  net: "#4fc596",
+  pension: "#6c9de0",
+  health: "#e07b4f",
+  incomeTax: "#b4532a",
+};
+
+const BAR_WIDTH = 950;
+
 function escapeXml(str: string): string {
   return str
     .replace(/&/g, "&amp;")
@@ -18,248 +36,146 @@ function escapeXml(str: string): string {
     .replace(/'/g, "&apos;");
 }
 
-let cachedFontFiles: string[] | null = null;
+// Bundled with the deployed function through includeFiles in astro.config.mjs
+const FONT_FILES = ["Regular", "Medium", "Bold"].map((weight) =>
+  path.resolve(`public/fonts/Roboto-${weight}.ttf`),
+);
 
-function getFontFiles(): string[] {
-  if (cachedFontFiles && cachedFontFiles.length > 0) {
-    return cachedFontFiles;
-  }
+interface TextStyle {
+  size: number;
+  color: string;
+  weight?: 400 | 500 | 700;
+  anchor?: "start" | "middle" | "end";
+}
 
-  const possibleDirs = [
-    path.resolve(process.cwd(), "public/fonts"),
-    path.resolve("public/fonts"),
-    path.resolve(process.cwd(), "dist/fonts"),
-  ];
+function text(x: number, y: number, content: string, style: TextStyle): string {
+  const { size, color, weight = 500, anchor = "start" } = style;
+  return `<text x="${x}" y="${y}" fill="${color}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}">${escapeXml(content)}</text>`;
+}
 
-  for (const dir of possibleDirs) {
-    try {
-      const robotoBold = path.join(dir, "Roboto-Bold.ttf");
+function box(x: number, y: number, width: number, height: number, radius: number, fill: string, stroke = COLORS.border): string {
+  return `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="1"/>`;
+}
 
-      if (fs.existsSync(robotoBold)) {
-        cachedFontFiles = [
-          robotoBold,
-          path.join(dir, "Roboto-Medium.ttf"),
-          path.join(dir, "Roboto-Regular.ttf"),
-        ].filter((f) => fs.existsSync(f));
-        return cachedFontFiles;
-      }
-    } catch {
-      // Continue to next directory
-    }
-  }
-
-  return [];
+function group(x: number, y: number, ...children: string[]): string {
+  return `<g transform="translate(${x}, ${y})">${children.join("\n")}</g>`;
 }
 
 export const GET: APIRoute = async ({ url }) => {
-  // 1. Extract params (same parsing as the page itself)
   const params = parseCalcParams(url.searchParams);
-  const { amount, mode, locale: lang, useDeduction } = params;
+  const { amount, mode, locale, useDeduction } = params;
+  const b = calculate(params);
+  const { header, calculator, og } = copyFor(params);
+  const rates = await fetchServerRates();
 
-  // 2. Tax Calculations
-  const breakdown = calculate(params);
+  const money = (value: number) => formatTenge(value, locale);
+  const fx = (value: number) => `≈ ${formatUsdEur(value, rates)}`;
+  const percent = (value: number) => `${((value / b.grossSalary) * 100).toFixed(1)}%`;
+  const shortYearly = (monthly: number) => {
+    const yearly = monthly * 12;
+    const short = yearly >= 1e6 ? `${(yearly / 1e6).toFixed(1)}M` : `${Math.round(yearly / 1e3)}K`;
+    return `${short} ₸ ${og.perYear}`;
+  };
 
-  const t = copyFor(params);
-  const rates = DEFAULT_RATES;
+  const titleBar = group(
+    90,
+    38,
+    `<rect width="52" height="52" rx="8" fill="#f2c230"/>`,
+    text(26, 36, "₸", { size: 28, color: "#17191b", weight: 700, anchor: "middle" }),
+    text(68, 26, header.title, { size: 25, color: COLORS.text, weight: 700 }),
+    text(68, 46, header.subtitle, { size: 13, color: COLORS.textSecondary, weight: 400 }),
+    text(1020, 30, "tenge.work", { size: 15, color: COLORS.textSecondary, anchor: "end" }),
+  );
 
-  // Localized string helpers
-  const monthSuffix = t.og.perMonth;
-  const yearSuffix = t.og.perYear;
-  const yearlyNetDesc = t.og.yearlyNetDesc;
-  const yearlyGrossDesc = t.og.yearlyGrossDesc;
-  const deductionBadgeText = useDeduction ? t.og.deductionBadge : t.og.noDeductionBadge;
+  const inputLabel = mode === "net" ? calculator.monthlyNet : calculator.monthlyGross;
+  const inputBar = group(
+    35,
+    20,
+    box(0, 0, 950, 50, 8, COLORS.inset),
+    `<rect x="8" y="8" width="175" height="34" rx="5" fill="${COLORS.chip}"/>`,
+    text(95, 30, mode === "net" ? calculator.netMode : calculator.grossMode, { size: 13, color: COLORS.text, weight: 700, anchor: "middle" }),
+    // One text element, so the amount follows the label at any length
+    `<text x="200" y="32" font-weight="500" fill="${COLORS.textSecondary}" font-size="13">${escapeXml(inputLabel)}: <tspan fill="${COLORS.text}" font-size="18" font-weight="700">${escapeXml(money(amount))}</tspan></text>`,
+    box(770, 9, 170, 32, 5, "none", COLORS.borderStrong),
+    text(855, 30, useDeduction ? og.deductionBadge : og.noDeductionBadge, { size: 12, color: COLORS.textSecondary, anchor: "middle" }),
+  );
 
-  // Monthly & Yearly formatted numbers
-  const mNetFormatted = formatTenge(breakdown.netSalary, lang);
-  const mNetFx = formatUsdEur(breakdown.netSalary, rates);
-  const yNetFormatted = formatTenge(breakdown.netSalary * 12, lang);
-  const yNetFx = formatUsdEur(breakdown.netSalary * 12, rates);
+  const salaryCard = (x: number, value: number, color: string, labels: { monthly: string; yearly: string; note: string }) => {
+    const yearly = money(value * 12);
+    return group(
+      x,
+      88,
+      box(0, 0, 460, 240, 8, COLORS.inset),
+      text(24, 32, `${labels.monthly}:`, { size: 13, color: COLORS.textSecondary }),
+      text(24, 68, money(value), { size: 30, color, weight: 700 }),
+      text(24, 90, `${fx(value)} ${og.perMonth}`, { size: 13, color: COLORS.textMuted }),
+      group(
+        18,
+        110,
+        box(0, 0, 424, 110, 6, COLORS.surface),
+        text(16, 28, labels.yearly, { size: 13, color }),
+        // Billions need a smaller size to leave room for the converted amount
+        text(16, 68, yearly, { size: yearly.length > 13 ? 22 : 30, color: COLORS.text, weight: 700 }),
+        text(408, 66, fx(value * 12), { size: 14, color, weight: 700, anchor: "end" }),
+        text(16, 94, labels.note, { size: 12, color: COLORS.textMuted }),
+      ),
+    );
+  };
 
-  const mGrossFormatted = formatTenge(breakdown.grossSalary, lang);
-  const mGrossFx = formatUsdEur(breakdown.grossSalary, rates);
-  const yGrossFormatted = formatTenge(breakdown.grossSalary * 12, lang);
-  const yGrossFx = formatUsdEur(breakdown.grossSalary * 12, rates);
+  const parts = [
+    { label: calculator.netSalary, value: b.netSalary, color: COLORS.net },
+    { label: calculator.opv, value: b.opv, color: COLORS.pension },
+    { label: calculator.vosms, value: b.vosms, color: COLORS.health },
+    { label: calculator.ipn, value: b.ipn, color: COLORS.incomeTax },
+  ];
+  const segments = barSegments(parts.map((part) => part.value), BAR_WIDTH);
 
-  // Percentages & Bar widths
-  const gross = breakdown.grossSalary || 1;
-  const pctNetNum = (breakdown.netSalary / gross) * 100;
-  const pctOpvNum = (breakdown.opv / gross) * 100;
-  const pctVosmsNum = (breakdown.vosms / gross) * 100;
-  const pctIpnNum = (breakdown.ipn / gross) * 100;
+  const distribution = group(
+    35,
+    345,
+    text(0, 18, calculator.distributionTitle, { size: 12, color: COLORS.text, weight: 700 }),
+    text(BAR_WIDTH, 18, `${money(b.grossSalary)} ${og.perMonth} · ${money(b.grossSalary * 12)} ${og.perYear}`, { size: 12, color: COLORS.textSecondary, weight: 700, anchor: "end" }),
+    ...segments.map(({ x, width }, i) =>
+      width > 0 ? `<rect x="${x}" y="28" width="${width}" height="10" rx="3" fill="${parts[i].color}"/>` : "",
+    ),
+    ...parts.map(({ label, value, color }, i) =>
+      group(
+        i * 241,
+        52,
+        box(0, 0, 226, 42, 6, COLORS.inset),
+        `<circle cx="18" cy="21" r="4" fill="${color}"/>`,
+        text(30, 18, label, { size: 11, color: COLORS.text, weight: 700 }),
+        text(30, 34, shortYearly(value), { size: 11, color: COLORS.textSecondary }),
+        text(214, 26, percent(value), { size: 12, color: COLORS.text, weight: 700, anchor: "end" }),
+      ),
+    ),
+  );
 
-  const pctNetStr = pctNetNum.toFixed(1) + "%";
-  const pctOpvStr = pctOpvNum.toFixed(1) + "%";
-  const pctVosmsStr = pctVosmsNum.toFixed(1) + "%";
-  const pctIpnStr = pctIpnNum.toFixed(1) + "%";
+  const svg = `<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg" font-family="Roboto">
+    <rect width="1200" height="630" fill="${COLORS.page}"/>
+    ${titleBar}
+    ${group(
+      90,
+      108,
+      box(0, 0, 1020, 485, 12, COLORS.surface),
+      inputBar,
+      salaryCard(35, b.netSalary, COLORS.net, { monthly: calculator.monthlyNet, yearly: calculator.yearlyNet, note: og.yearlyNetDesc }),
+      salaryCard(525, b.grossSalary, COLORS.text, { monthly: calculator.monthlyGross, yearly: calculator.yearlyGross, note: og.yearlyGrossDesc }),
+      distribution,
+    )}
+  </svg>`;
 
-  const totalTrackWidth = 950;
-  const wNet = Math.max(10, Math.round((pctNetNum / 100) * totalTrackWidth) - 4);
-  const wOpv = Math.max(10, Math.round((pctOpvNum / 100) * totalTrackWidth) - 4);
-  const wVosms = Math.max(10, Math.round((pctVosmsNum / 100) * totalTrackWidth) - 4);
-  const wIpn = Math.max(10, Math.round((pctIpnNum / 100) * totalTrackWidth) - 4);
+  const png = new Resvg(svg, {
+    font: { loadSystemFonts: false, fontFiles: FONT_FILES, defaultFontFamily: "Roboto" },
+  })
+    .render()
+    .asPng();
 
-  const xOpv = 2 + wNet + 4;
-  const xVosms = xOpv + wOpv + 4;
-  const xIpn = xVosms + wVosms + 4;
-
-  const yOpvShort = Math.round((breakdown.opv * 12) / 1000) + "K ₸";
-  const yVosmsShort = Math.round((breakdown.vosms * 12) / 1000) + "K ₸";
-  const yIpnShort = Math.round((breakdown.ipn * 12) / 1000) + "K ₸";
-  const yNetShort = (Math.round((breakdown.netSalary * 12) / 100000) / 10).toFixed(1) + "M ₸";
-
-  // 3. Render clean SVG
-  const svg = `
-<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg" style="background:#121314; font-family: Roboto, sans-serif;">
-  <rect width="1200" height="630" fill="#121314"/>
-
-  <!-- Top Header Section -->
-  <g transform="translate(90, 38)">
-    <rect x="0" y="0" width="52" height="52" rx="8" fill="#f2c230"/>
-    <text x="26" y="36" fill="#17191b" font-size="28" font-weight="bold" text-anchor="middle" font-family="Roboto">₸</text>
-    
-    <text x="68" y="26" fill="#ededea" font-size="25" font-weight="bold" letter-spacing="-0.5px">${escapeXml(t.header.title)}</text>
-    <text x="68" y="46" fill="#a8aaa6" font-size="13" font-weight="normal">${escapeXml(t.header.subtitle)}</text>
-    
-    
-    <text x="1020" y="30" fill="#a8aaa6" font-size="15" font-weight="500" text-anchor="end">tenge.work</text>
-  </g>
-
-  <!-- Main Card -->
-  <g transform="translate(90, 108)">
-    <rect x="0" y="0" width="1020" height="485" rx="12" fill="#1a1b1d" stroke="#2a2c2f" stroke-width="1"/>
-
-    <!-- Input Bar Summary -->
-    <g transform="translate(35, 20)">
-      <rect x="0" y="0" width="950" height="50" rx="8" fill="#151617" stroke="#2a2c2f" stroke-width="1"/>
-      
-      <rect x="8" y="8" width="175" height="34" rx="5" fill="#26282a"/>
-      <text x="95" y="30" fill="#ededea" font-size="13" font-weight="bold" text-anchor="middle">${escapeXml(mode === "net" ? t.calculator.netMode : t.calculator.grossMode)}</text>
-      
-      <!-- Flowing label and value to prevent overlapping in any language -->
-      <text x="200" y="32">
-        <tspan fill="#a8aaa6" font-size="13" font-weight="500">${escapeXml(mode === "net" ? t.calculator.monthlyNet : t.calculator.monthlyGross)}: </tspan>
-        <tspan fill="#ededea" font-size="18" font-weight="bold" font-family="Roboto"> ${escapeXml(formatTenge(amount, lang))}</tspan>
-      </text>
-
-      <rect x="770" y="9" width="170" height="32" rx="5" fill="none" stroke="#3a3d40" stroke-width="1"/>
-      <text x="855" y="30" fill="#a8aaa6" font-size="12" font-weight="500" text-anchor="middle">${escapeXml(deductionBadgeText)}</text>
-    </g>
-
-    <!-- Side-by-Side Result Cards with Prominent Yearly Figures -->
-    <g transform="translate(35, 88)">
-      <!-- Net Card -->
-      <g transform="translate(0, 0)">
-        <rect x="0" y="0" width="460" height="240" rx="8" fill="#151617" stroke="#2a2c2f" stroke-width="1"/>
-        
-        <text x="24" y="32" fill="#a8aaa6" font-size="13" font-weight="500">${escapeXml(t.calculator.monthlyNet)}:</text>
-        
-        <text x="24" y="68" fill="#3cc0d8" font-size="30" font-weight="bold" font-family="Roboto">${escapeXml(mNetFormatted)}</text>
-        <text x="24" y="90" fill="#7a7c79" font-size="13" font-weight="500" font-family="Roboto">≈ ${escapeXml(mNetFx)} ${monthSuffix}</text>
-        
-        <!-- Yearly Box Highlight -->
-        <g transform="translate(18, 110)">
-          <rect x="0" y="0" width="424" height="110" rx="6" fill="#1a1b1d" stroke="#2a2c2f" stroke-width="1"/>
-          <text x="16" y="28" fill="#3cc0d8" font-size="13" font-weight="500">${escapeXml(t.calculator.yearlyNet)}</text>
-          <text x="16" y="68" fill="#ededea" font-size="30" font-weight="bold" font-family="Roboto">${escapeXml(yNetFormatted)}</text>
-          <text x="408" y="66" fill="#3cc0d8" font-size="14" font-weight="bold" text-anchor="end" font-family="Roboto">≈ ${escapeXml(yNetFx)}</text>
-          <text x="16" y="94" fill="#7a7c79" font-size="12" font-weight="500">${escapeXml(yearlyNetDesc)}</text>
-        </g>
-      </g>
-
-      <!-- Gross Card -->
-      <g transform="translate(490, 0)">
-        <rect x="0" y="0" width="460" height="240" rx="8" fill="#151617" stroke="#2a2c2f" stroke-width="1"/>
-        
-        <text x="24" y="32" fill="#a8aaa6" font-size="13" font-weight="500">${escapeXml(t.calculator.monthlyGross)}:</text>
-        
-        <text x="24" y="68" fill="#ededea" font-size="30" font-weight="bold" font-family="Roboto">${escapeXml(mGrossFormatted)}</text>
-        <text x="24" y="90" fill="#7a7c79" font-size="13" font-weight="500" font-family="Roboto">≈ ${escapeXml(mGrossFx)} ${monthSuffix}</text>
-        
-        <!-- Yearly Box Highlight -->
-        <g transform="translate(18, 110)">
-          <rect x="0" y="0" width="424" height="110" rx="6" fill="#1a1b1d" stroke="#2a2c2f" stroke-width="1"/>
-          <text x="16" y="28" fill="#ededea" font-size="13" font-weight="500">${escapeXml(t.calculator.yearlyGross)}</text>
-          <text x="16" y="68" fill="#ededea" font-size="30" font-weight="bold" font-family="Roboto">${escapeXml(yGrossFormatted)}</text>
-          <text x="408" y="66" fill="#ededea" font-size="14" font-weight="bold" text-anchor="end" font-family="Roboto">≈ ${escapeXml(yGrossFx)}</text>
-          <text x="16" y="94" fill="#7a7c79" font-size="12" font-weight="500">${escapeXml(yearlyGrossDesc)}</text>
-        </g>
-      </g>
-    </g>
-
-    <!-- Distribution Track & Breakdown -->
-    <g transform="translate(35, 345)">
-      <text x="0" y="18" fill="#ededea" font-size="12" font-weight="bold">${escapeXml(t.calculator.distributionTitle)}</text>
-      <text x="950" y="18" fill="#a8aaa6" font-size="12" font-weight="bold" text-anchor="end" font-family="Roboto">${escapeXml(mGrossFormatted)} ${monthSuffix} · ${escapeXml(yGrossFormatted)} ${yearSuffix}</text>
-      
-      <!-- Track -->
-      <g transform="translate(0, 26)">
-        
-        <rect x="2" y="2" width="${wNet}" height="10" rx="4" fill="#3cc0d8"/>
-        <rect x="${xOpv}" y="2" width="${wOpv}" height="10" rx="3" fill="#8d9094"/>
-        <rect x="${xVosms}" y="2" width="${wVosms}" height="10" rx="2" fill="#62656a"/>
-        <rect x="${xIpn}" y="2" width="${wIpn}" height="10" rx="3" fill="#45484c"/>
-      </g>
-
-      <!-- Legend Badges with Monthly & Yearly values -->
-      <g transform="translate(0, 52)">
-        <!-- Net -->
-        <rect x="0" y="0" width="226" height="42" rx="6" fill="#151617" stroke="#2a2c2f" stroke-width="1"/>
-        <circle cx="18" cy="21" r="4" fill="#3cc0d8"/>
-        <text x="30" y="18" fill="#ededea" font-size="11" font-weight="bold">${escapeXml(t.calculator.netSalary)}</text>
-        <text x="30" y="34" fill="#a8aaa6" font-size="11" font-weight="500" font-family="Roboto">${escapeXml(yNetShort)} ${yearSuffix}</text>
-        <text x="214" y="26" fill="#ededea" font-size="12" font-weight="bold" text-anchor="end" font-family="Roboto">${pctNetStr}</text>
-
-        <!-- OPV -->
-        <g transform="translate(241, 0)">
-          <rect x="0" y="0" width="226" height="42" rx="6" fill="#151617" stroke="#2a2c2f" stroke-width="1"/>
-          <circle cx="18" cy="21" r="4" fill="#8d9094"/>
-          <text x="30" y="18" fill="#ededea" font-size="11" font-weight="bold">${escapeXml(t.calculator.opv)}</text>
-          <text x="30" y="34" fill="#a8aaa6" font-size="11" font-weight="500" font-family="Roboto">${escapeXml(yOpvShort)} ${yearSuffix}</text>
-          <text x="214" y="26" fill="#ededea" font-size="12" font-weight="bold" text-anchor="end" font-family="Roboto">${pctOpvStr}</text>
-        </g>
-
-        <!-- VOSMS -->
-        <g transform="translate(482, 0)">
-          <rect x="0" y="0" width="226" height="42" rx="6" fill="#151617" stroke="#2a2c2f" stroke-width="1"/>
-          <circle cx="18" cy="21" r="4" fill="#62656a"/>
-          <text x="30" y="18" fill="#ededea" font-size="11" font-weight="bold">${escapeXml(t.calculator.vosms)}</text>
-          <text x="30" y="34" fill="#a8aaa6" font-size="11" font-weight="500" font-family="Roboto">${escapeXml(yVosmsShort)} ${yearSuffix}</text>
-          <text x="214" y="26" fill="#ededea" font-size="12" font-weight="bold" text-anchor="end" font-family="Roboto">${pctVosmsStr}</text>
-        </g>
-
-        <!-- IPN -->
-        <g transform="translate(723, 0)">
-          <rect x="0" y="0" width="226" height="42" rx="6" fill="#151617" stroke="#2a2c2f" stroke-width="1"/>
-          <circle cx="18" cy="21" r="4" fill="#45484c"/>
-          <text x="30" y="18" fill="#ededea" font-size="11" font-weight="bold">${escapeXml(t.calculator.ipn)}</text>
-          <text x="30" y="34" fill="#a8aaa6" font-size="11" font-weight="500" font-family="Roboto">${escapeXml(yIpnShort)} ${yearSuffix}</text>
-          <text x="214" y="26" fill="#ededea" font-size="12" font-weight="bold" text-anchor="end" font-family="Roboto">${pctIpnStr}</text>
-        </g>
-      </g>
-    </g>
-  </g>
-</svg>
-`;
-
-  const fontFiles = getFontFiles();
-  const resvg = new Resvg(svg, {
-    font: {
-      loadSystemFonts: true,
-      fontFiles: fontFiles.length > 0 ? fontFiles : undefined,
-      defaultFontFamily: "Roboto",
-      sansSerifFamily: "Roboto",
-      
-    },
-  });
-
-  const pngData = resvg.render().asPng();
-
-  return new Response(new Uint8Array(pngData), {
-    status: 200,
+  return new Response(new Uint8Array(png), {
     headers: {
       "Content-Type": "image/png",
-      // The page links images with a tax-year version param, so a moderate TTL is enough
-      "Cache-Control": "public, max-age=86400, s-maxage=2592000",
+      // Image URLs carry the tax year; a day keeps the exchange rates fresh
+      "Cache-Control": "public, max-age=86400, s-maxage=86400",
     },
   });
 };
