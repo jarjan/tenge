@@ -2,6 +2,21 @@
 
 This project adheres to [Semantic Versioning](http://semver.org/).
 
+## Unreleased
+
+- Add the 2027 rules (МЗП 110 000 ₸, МРП 4 693 ₸, ОПВР 4.5%); the site switches on 1 January, Kazakhstan time
+- Accept take-home pay down to what is left of the minimum wage (74 800 ₸ in 2026), and make the МЗП preset follow the mode
+- Add an ОПВР toggle for employees born before 1975 (`?opvr=false`)
+- Fix tax explanations closing as soon as they are tapped; open them with Enter or Space too
+- Fix the share image bar overflowing, use current exchange rates and the site's colours
+- Translate screen-reader labels when the language changes
+- 48px touch targets on phones
+- New favicon that stays visible on dark browser tabs
+- Add `robots.txt` and `sitemap.xml`; remove unused images and copy
+- Local development no longer needs Deno
+- Split the scripts into small modules and one file per language
+- Update dependencies
+
 ## 1.1.0
 
 - Update tax engine to the 2026 Tax Code: МРП 4 325 ₸, 30 МРП basic deduction, progressive ИПН (15% above 8 500 МРП/year), 90% correction removed, СО 5%, СН 6% without СО offset, ОПВР 3.5%, ВОСМС cap 20 МЗП, ООСМС cap 40 МЗП
@@ -15,7 +30,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - Stale cached exchange rates are no longer labelled as live
 - Add Vitest unit tests for the calculator, translations and URL parameters
 - Remove unused duplicate assets
-- Redesign: flat surfaces instead of glassmorphism and gradients, neutral palette with a single sky-blue accent, tabular Golos Text numerals instead of a monospace font, simpler header, legend and table; the USD/EUR column is hidden on phones instead of scrolling
+- Redesign: flat surfaces instead of glassmorphism and gradients, neutral palette with a single sky-blue accent, tabular Geologica numerals instead of a monospace font, simpler header, legend and table; the USD/EUR column is hidden on phones instead of scrolling
 - OG share image restyled to match; JetBrains Mono dropped
 - Upgrade to Astro 7 and `@astrojs/netlify` 8; `sharp` pinned to a patched version via `overrides`
 

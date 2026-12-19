@@ -14,10 +14,9 @@ A modern, fast, and accessible Kazakhstani tenge (KZT) salary and tax calculator
 - 🔄 **Dual Direction Calculation**:
   - **Take-Home (Net) ➔ Gross Salary**: calculate contract salary and taxes from your net pay.
   - **Gross Salary ➔ Take-Home (Net)**: calculate actual take-home pay and all deductions from gross contract amount.
-- 📊 **2026 Kazakhstan Tax Rules** (new Tax Code, effective 1 January 2026):
+- 📊 **2026 and 2027 Kazakhstan Tax Rules**, switched automatically on 1 January (Kazakhstan time):
   - **Employee Deductions**: OPV (10%), VOSMS (2%), IPN (10%, 15% above 8 500 MRP/year), with a 30 MRP basic deduction toggle.
-  - **Employer Contributions**: SO (5%), OOSMS (3%), OPVR (3.5%), and Social Tax (SN 6%, no longer offset by SO).
-  - All rates, caps and indices live in `TAX_RULES_2026` in `src/scripts/calculator.ts`; UI copy is derived from it.
+  - **Employer Contributions**: SO (5%), OOSMS (3%), Social Tax (SN 6%), and OPVR (3.5% in 2026, 4.5% in 2027) with a toggle for employees born before 1975.
 - 📱 **Mobile-First & Accessible**: Designed for quick one-thumb usage with 48px+ touch targets, numeric keypads (`inputmode="numeric"`), and zero layout shifts.
 - 🌓 **Dark & Light Mode**: Flat, neutral theme with a single Kazakh sky-blue accent and automatic system preference detection.
 - 📋 **Share & Export**: One-tap copy calculation summary to clipboard and URL query params sync (`?amount=500000&mode=net&lang=kk`).
@@ -26,6 +25,19 @@ A modern, fast, and accessible Kazakhstani tenge (KZT) salary and tax calculator
 ---
 
 ## 🛠️ Development & Contribution
+
+### Project structure
+
+| File in `src/scripts/` | What it does |
+| :-- | :-- |
+| `tax-rules.ts` | Rates, caps and indices for each year |
+| `calculator.ts` | Gross ➔ net and net ➔ gross math |
+| `params.ts` | Calculator state, read from the URL |
+| `locales/` | Copy in each language; figures come from the tax rules |
+| `flow.ts` | Bar chart geometry |
+| `ui.ts` | Keeps the page up to date in the browser |
+
+**Adding a tax year:** add `TAX_RULES_<year>` to `tax-rules.ts` and append it to `ALL_RULES`. The copy, the minimum amounts and the share images follow.
 
 ### Requirements
 - **Node.js**: `v24+` (use `.nvmrc` with `nvm use`)
