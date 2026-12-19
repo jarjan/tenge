@@ -2,16 +2,9 @@ import type { APIRoute } from "astro";
 import { Resvg } from "@resvg/resvg-js";
 import fs from "node:fs";
 import path from "node:path";
-import {
-  calculateFromNet,
-  calculateFromGross,
-  formatCurrency,
-  formatUsd,
-  formatEur,
-  DEFAULT_RATES,
-} from "../../scripts/calculator";
-import { translations } from "../../scripts/i18n";
-import { parseCalcParams } from "../../scripts/params";
+import { DEFAULT_RATES } from "../../scripts/exchange-rates";
+import { formatTenge, formatUsdEur } from "../../scripts/format";
+import { calculate, copyFor, parseCalcParams } from "../../scripts/params";
 
 export const prerender = false;
 
@@ -60,15 +53,13 @@ function getFontFiles(): string[] {
 
 export const GET: APIRoute = async ({ url }) => {
   // 1. Extract params (same parsing as the page itself)
-  const { amount, mode, locale: lang, useDeduction } = parseCalcParams(url.searchParams);
+  const params = parseCalcParams(url.searchParams);
+  const { amount, mode, locale: lang, useDeduction } = params;
 
   // 2. Tax Calculations
-  const breakdown =
-    mode === "net"
-      ? calculateFromNet(amount, { useStandardDeduction: useDeduction })
-      : calculateFromGross(amount, { useStandardDeduction: useDeduction });
+  const breakdown = calculate(params);
 
-  const t = translations[lang];
+  const t = copyFor(params);
   const rates = DEFAULT_RATES;
 
   // Localized string helpers
@@ -79,15 +70,15 @@ export const GET: APIRoute = async ({ url }) => {
   const deductionBadgeText = useDeduction ? t.og.deductionBadge : t.og.noDeductionBadge;
 
   // Monthly & Yearly formatted numbers
-  const mNetFormatted = formatCurrency(breakdown.netSalary, lang);
-  const mNetFx = `${formatUsd(breakdown.netSalary, rates.usd)} · ${formatEur(breakdown.netSalary, rates.eur)}`;
-  const yNetFormatted = formatCurrency(breakdown.netSalary * 12, lang);
-  const yNetFx = `${formatUsd(breakdown.netSalary * 12, rates.usd)} · ${formatEur(breakdown.netSalary * 12, rates.eur)}`;
+  const mNetFormatted = formatTenge(breakdown.netSalary, lang);
+  const mNetFx = formatUsdEur(breakdown.netSalary, rates);
+  const yNetFormatted = formatTenge(breakdown.netSalary * 12, lang);
+  const yNetFx = formatUsdEur(breakdown.netSalary * 12, rates);
 
-  const mGrossFormatted = formatCurrency(breakdown.grossSalary, lang);
-  const mGrossFx = `${formatUsd(breakdown.grossSalary, rates.usd)} · ${formatEur(breakdown.grossSalary, rates.eur)}`;
-  const yGrossFormatted = formatCurrency(breakdown.grossSalary * 12, lang);
-  const yGrossFx = `${formatUsd(breakdown.grossSalary * 12, rates.usd)} · ${formatEur(breakdown.grossSalary * 12, rates.eur)}`;
+  const mGrossFormatted = formatTenge(breakdown.grossSalary, lang);
+  const mGrossFx = formatUsdEur(breakdown.grossSalary, rates);
+  const yGrossFormatted = formatTenge(breakdown.grossSalary * 12, lang);
+  const yGrossFx = formatUsdEur(breakdown.grossSalary * 12, rates);
 
   // Percentages & Bar widths
   const gross = breakdown.grossSalary || 1;
@@ -147,7 +138,7 @@ export const GET: APIRoute = async ({ url }) => {
       <!-- Flowing label and value to prevent overlapping in any language -->
       <text x="200" y="32">
         <tspan fill="#a8aaa6" font-size="13" font-weight="500">${escapeXml(mode === "net" ? t.calculator.monthlyNet : t.calculator.monthlyGross)}: </tspan>
-        <tspan fill="#ededea" font-size="18" font-weight="bold" font-family="Roboto"> ${escapeXml(formatCurrency(amount, lang))}</tspan>
+        <tspan fill="#ededea" font-size="18" font-weight="bold" font-family="Roboto"> ${escapeXml(formatTenge(amount, lang))}</tspan>
       </text>
 
       <rect x="770" y="9" width="170" height="32" rx="5" fill="none" stroke="#3a3d40" stroke-width="1"/>

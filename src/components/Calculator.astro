@@ -1,83 +1,76 @@
 ---
-import {
-  DEFAULT_RATES,
-  MIN_AMOUNT,
-  calculateFromGross,
-  calculateFromNet,
-  formatCurrency,
-  formatNumber,
-  formatUsdEur,
-} from "../scripts/calculator";
-import { flowBars, flowShares, formatShare, type FlowKind } from "../scripts/flow";
-import { translations } from "../scripts/i18n";
-import type { CalcParams } from "../scripts/params";
+import { DEFAULT_RATES } from "../scripts/exchange-rates";
+import { flowBars, flowShares, type AmountKey, type FlowKind } from "../scripts/flow";
+import { formatNumber, formatShare, formatTenge, formatUsdEur } from "../scripts/format";
+import type { LocaleContent } from "../scripts/i18n";
+import { calculate, copyFor, lowestAmount, type CalcParams } from "../scripts/params";
 
+/*
+ * Server-rendered first paint. In the browser ui.ts keeps it up to date through
+ * data attributes:
+ *   data-i18n                   path of the text in the copy
+ *   data-amount + data-format   breakdown field, shown as "month", "year" or "fx"
+ */
 interface Props {
   params: CalcParams;
 }
 
 const { params } = Astro.props;
 const { locale, mode, amount, useDeduction } = params;
-const t = translations[locale].calculator;
+const t = copyFor(params).calculator;
+const b = calculate(params);
 
-const options = { useStandardDeduction: useDeduction };
-const b = mode === "net" ? calculateFromNet(amount, options) : calculateFromGross(amount, options);
+const money = (value: number) => formatTenge(value, locale);
+const fx = (value: number) => `≈ ${formatUsdEur(value, DEFAULT_RATES)}`;
 
-const money = (v: number) => formatCurrency(v, locale);
-const fx = (v: number) => formatUsdEur(v, DEFAULT_RATES);
+const min = lowestAmount(params);
+const presets = [200000, 350000, 500000, 1000000, 2000000];
 
-const presets = [MIN_AMOUNT, 200000, 350000, 500000, 1000000, 2000000];
-
-const bars = new Map(flowBars(b).map((bar) => [bar.id, bar]));
+const bars = new Map(flowBars(b).map((bar) => [bar.key, bar]));
 const shares = flowShares(b);
-const thesisParts = t.flowThesis.split(/(\{net\}|\{pension\})/).map((part) =>
-  part === "{net}"
-    ? { bold: "net", text: formatShare(shares.net, locale) }
-    : part === "{pension}"
-      ? { bold: "pension", text: formatShare(shares.pension, locale) }
-      : { bold: null, text: part },
-);
+const [thesisBeforeNet, thesisBetween, thesisAfterPension] = t.flowThesis.split(/\{net\}|\{pension\}/);
 
-type RowKey = keyof typeof t & string;
+/** Keys of plain-text copy, without the nested groups */
+type TextKey = Exclude<keyof typeof t, "tooltips" | "actions">;
+
 interface Row {
-  id: string;
-  labelKey: RowKey;
-  tooltipId?: string;
-  descKey?: RowKey;
-  value: number;
+  amount: AmountKey;
   /** total: running subtotal; group: section sum; item: a single deduction */
   type: "total" | "group" | "item";
+  label: TextKey;
+  description?: TextKey;
+  tooltip?: keyof LocaleContent["calculator"]["tooltips"];
 }
 
 // Top to bottom: what the employer spends, what it pays on top, gross, what is withheld, take-home
 const rows: Row[] = [
-  { id: "total-employer-cost", tooltipId: "totalEmployer", labelKey: "totalEmployerCost", value: b.totalEmployerCost, type: "total" },
-  { id: "employer-taxes", labelKey: "employerSectionTitle", value: b.totalEmployerTaxes, type: "group" },
-  { id: "sn", tooltipId: "sn", labelKey: "sn", value: b.sn, type: "item" },
-  { id: "so", tooltipId: "so", labelKey: "so", value: b.so, type: "item" },
-  { id: "oosms", tooltipId: "oosms", labelKey: "oosms", value: b.oosms, type: "item" },
-  { id: "opvr", tooltipId: "opvr", labelKey: "opvr", value: b.opvr, type: "item" },
-  { id: "gross", tooltipId: "gross", labelKey: "grossSalary", value: b.grossSalary, type: "total" },
-  { id: "total-employee", tooltipId: "totalEmployee", labelKey: "employeeSectionTitle", value: b.totalEmployeeDeductions, type: "group" },
-  { id: "opv", tooltipId: "opv", labelKey: "opv", descKey: "opvDesc", value: b.opv, type: "item" },
-  { id: "vosms", tooltipId: "vosms", labelKey: "vosms", descKey: "vosmsDesc", value: b.vosms, type: "item" },
-  { id: "ipn", tooltipId: "ipn", labelKey: "ipn", descKey: "ipnDesc", value: b.ipn, type: "item" },
-  { id: "net", tooltipId: "net", labelKey: "netSalary", value: b.netSalary, type: "total" },
+  { amount: "totalEmployerCost", type: "total", label: "totalEmployerCost", tooltip: "totalEmployer" },
+  { amount: "totalEmployerTaxes", type: "group", label: "employerSectionTitle" },
+  { amount: "sn", type: "item", label: "sn", tooltip: "sn" },
+  { amount: "so", type: "item", label: "so", tooltip: "so" },
+  { amount: "oosms", type: "item", label: "oosms", tooltip: "oosms" },
+  { amount: "opvr", type: "item", label: "opvr", tooltip: "opvr" },
+  { amount: "grossSalary", type: "total", label: "grossSalary", tooltip: "gross" },
+  { amount: "totalEmployeeDeductions", type: "group", label: "employeeSectionTitle", tooltip: "totalEmployee" },
+  { amount: "opv", type: "item", label: "opv", description: "opvDesc", tooltip: "opv" },
+  { amount: "vosms", type: "item", label: "vosms", description: "vosmsDesc", tooltip: "vosms" },
+  { amount: "ipn", type: "item", label: "ipn", description: "ipnDesc", tooltip: "ipn" },
+  { amount: "netSalary", type: "total", label: "netSalary", tooltip: "net" },
 ];
 
-const legend: { kind: FlowKind; key: RowKey }[] = [
-  { kind: "yours", key: "legendYours" },
-  { kind: "pension", key: "legendPension" },
-  { kind: "state", key: "legendState" },
+const legend: { kind: FlowKind; label: TextKey }[] = [
+  { kind: "yours", label: "legendYours" },
+  { kind: "pension", label: "legendPension" },
+  { kind: "state", label: "legendState" },
 ];
 
-const kpis = [
-  { id: "net", labelKey: "monthlyNet", value: b.netSalary },
-  { id: "gross", labelKey: "monthlyGross", value: b.grossSalary },
-  { id: "employer", labelKey: "totalEmployerCost", value: b.totalEmployerCost },
-] as const;
+const headlines: { amount: AmountKey; label: TextKey }[] = [
+  { amount: "netSalary", label: "monthlyNet" },
+  { amount: "grossSalary", label: "monthlyGross" },
+  { amount: "totalEmployerCost", label: "totalEmployerCost" },
+];
 
-const ratesText = `1$ ≈ ${formatNumber(DEFAULT_RATES.usd, locale)} ₸ · 1€ ≈ ${formatNumber(DEFAULT_RATES.eur, locale)} ₸`;
+const ratesText = `1$ ≈ ${money(DEFAULT_RATES.usd)} · 1€ ≈ ${money(DEFAULT_RATES.eur)}`;
 ---
 
 <div class="app-shell">
@@ -126,28 +119,26 @@ const ratesText = `1$ ≈ ${formatNumber(DEFAULT_RATES.usd, locale)} ₸ · 1€
           />
           <span class="currency-badge" aria-hidden="true">₸</span>
         </div>
-        <div id="min-salary-warning" class="min-salary-hint" style="display: none;" role="status">
-          <span data-i18n="calculator.minSalaryWarning">{t.minSalaryWarning}</span>
+        <div id="min-salary-warning" class="min-salary-hint" role="status" hidden>
+          {t.minSalaryWarning.replace("{min}", money(min))}
         </div>
       </div>
 
       <div class="presets-row">
-        {presets.map((value) =>
-          value === MIN_AMOUNT ? (
-            <button
-              class:list={["preset-chip", { active: value === amount }]}
-              type="button"
-              data-value={value}
-              data-i18n="calculator.mzpPresetLabel"
-            >
-              {t.mzpPresetLabel}
-            </button>
-          ) : (
-            <button class:list={["preset-chip", { active: value === amount }]} type="button" data-value={value}>
-              {formatNumber(value, locale)}
-            </button>
-          ),
-        )}
+        <button
+          id="preset-min"
+          class:list={["preset-chip", { active: amount === min }]}
+          type="button"
+          data-value={min}
+          data-i18n="calculator.mzpPresetLabel"
+        >
+          {t.mzpPresetLabel}
+        </button>
+        {presets.map((value) => (
+          <button class:list={["preset-chip", { active: value === amount }]} type="button" data-value={value}>
+            {formatNumber(value, locale)}
+          </button>
+        ))}
       </div>
 
       <label class="toggle-label" for="deduction-toggle">
@@ -162,31 +153,31 @@ const ratesText = `1$ ≈ ${formatNumber(DEFAULT_RATES.usd, locale)} ₸ · 1€
 
   <main class="results-pane">
     <section class="kpi-row" aria-label={t.monthlyNet}>
-      {kpis.map(({ id, labelKey, value }) => (
-        <div class={`kpi kpi-${id}`}>
-          <span class="kpi-label" data-i18n={`calculator.${labelKey}`}>{t[labelKey] as string}</span>
-          <span id={`val-monthly-${id}`} class="kpi-value" aria-live={id === "net" ? "polite" : undefined}>{money(value)}</span>
+      {headlines.map(({ amount, label }) => (
+        <div class:list={["kpi", { "kpi-net": amount === "netSalary" }]}>
+          <span class="kpi-label" data-i18n={`calculator.${label}`}>{t[label]}</span>
+          <span class="kpi-value" data-amount={amount} data-format="month" aria-live={amount === "netSalary" ? "polite" : undefined}>{money(b[amount])}</span>
           <span class="kpi-sub">
-            <span id={`val-yearly-${id}`}>{money(value * 12)}</span>
+            <span data-amount={amount} data-format="year">{money(b[amount] * 12)}</span>
             <span data-i18n="calculator.perYearShort">{t.perYearShort}</span>
           </span>
-          <span id={`val-monthly-${id}-fx`} class="kpi-sub">{fx(value)}</span>
+          <span class="kpi-sub" data-amount={amount} data-format="fx">{fx(b[amount])}</span>
         </div>
       ))}
     </section>
 
     <p id="flow-thesis" class="flow-thesis">
-      {thesisParts.map((part) => (part.bold ? <b class={`thesis-${part.bold}`}>{part.text}</b> : part.text))}
+      {thesisBeforeNet}<b id="thesis-net" class="thesis-net">{formatShare(shares.net, locale)}</b>{thesisBetween}<b id="thesis-pension" class="thesis-pension">{formatShare(shares.pension, locale)}</b>{thesisAfterPension}
     </p>
 
     <section class="flow-section" aria-labelledby="flow-title">
       <div class="flow-head">
         <h2 id="flow-title" class="flow-title" data-i18n="calculator.flowTitle">{t.flowTitle}</h2>
         <div class="flow-legend">
-          {legend.map(({ kind, key }) => (
+          {legend.map(({ kind, label }) => (
             <span class="legend-item">
               <i class={`legend-swatch kind-${kind}`} aria-hidden="true"></i>
-              <span data-i18n={`calculator.${key}`}>{t[key] as string}</span>
+              <span data-i18n={`calculator.${label}`}>{t[label]}</span>
             </span>
           ))}
         </div>
@@ -203,37 +194,34 @@ const ratesText = `1$ ≈ ${formatNumber(DEFAULT_RATES.usd, locale)} ₸ · 1€
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => {
-            const bar = bars.get(row.id);
-            const sign = row.type === "total" ? "" : "minus";
+          {rows.map(({ amount, type, label, description, tooltip }) => {
+            const bar = bars.get(amount);
+            const sign = type === "total" ? "" : "minus";
             return (
-              <tr class={`flow-row row-${row.type} row-${row.id}`}>
+              <tr class:list={["flow-row", `row-${type}`, { "row-net": amount === "netSalary" }]}>
                 <td class="col-item">
-                  {row.tooltipId ? (
-                    <span class="tax-term-info" data-tooltip-id={row.tooltipId} tabindex="0" role="button">
-                      <span data-i18n={`calculator.${row.labelKey}`}>{t[row.labelKey] as string}</span>
-                    </span>
-                  ) : (
-                    <span data-i18n={`calculator.${row.labelKey}`}>{t[row.labelKey] as string}</span>
-                  )}
-                  {row.descKey && (
-                    <div class="cell-subtitle" data-i18n={`calculator.${row.descKey}`}>{t[row.descKey] as string}</div>
+                  <span
+                    data-i18n={`calculator.${label}`}
+                    {...tooltip && { class: "tax-term-info", "data-tooltip-id": tooltip, tabindex: 0, role: "button" }}
+                  >{t[label]}</span>
+                  {description && (
+                    <div class="cell-subtitle" data-i18n={`calculator.${description}`}>{t[description]}</div>
                   )}
                 </td>
                 <td class:list={["col-bar", { "no-bar": !bar }]} aria-hidden="true">
                   {bar && (
                     <div class="flow-track">
                       <i
-                        id={`bar-${row.id}`}
+                        id={`bar-${amount}`}
                         class={`flow-bar kind-${bar.kind}`}
                         style={`left: ${bar.left}%; width: ${bar.width}%;`}
                       ></i>
                     </div>
                   )}
                 </td>
-                <td id={`val-m-${row.id}`} class={`col-num ${sign}`}>{money(row.value)}</td>
-                <td id={`val-y-${row.id}`} class={`col-num col-year ${sign}`}>{money(row.value * 12)}</td>
-                <td id={`val-fx-${row.id}`} class="col-num col-fx">{fx(row.value)}</td>
+                <td class:list={["col-num", sign]} data-amount={amount} data-format="month">{money(b[amount])}</td>
+                <td class:list={["col-num col-year", sign]} data-amount={amount} data-format="year">{money(b[amount] * 12)}</td>
+                <td class="col-num col-fx" data-amount={amount} data-format="fx">{fx(b[amount])}</td>
               </tr>
             );
           })}
@@ -269,14 +257,8 @@ const ratesText = `1$ ≈ ${formatNumber(DEFAULT_RATES.usd, locale)} ₸ · 1€
     <slot name="footer" />
   </main>
 
-  <!-- Contextual Floating Tooltip Popover (Anchored, Direct Body Portal) -->
-  <div
-    id="tax-info-popover"
-    class="floating-tooltip"
-    style="display: none;"
-    role="tooltip"
-    aria-hidden="true"
-  >
+  <!-- Explanation of a tax term, filled and positioned by tooltip.ts -->
+  <div id="tax-info-popover" class="floating-tooltip" role="tooltip" hidden>
     <div class="tooltip-header">
       <span id="popover-title" class="tooltip-title"></span>
     </div>
@@ -292,9 +274,5 @@ const ratesText = `1$ ≈ ${formatNumber(DEFAULT_RATES.usd, locale)} ₸ · 1€
 
 <script>
   import { initApp } from "../scripts/ui";
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => initApp());
-  } else {
-    initApp();
-  }
+  initApp();
 </script>

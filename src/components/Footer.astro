@@ -1,11 +1,11 @@
 ---
-import { translations, type SupportedLocale } from "../scripts/i18n";
+import { getTranslations, type Locale } from "../scripts/i18n";
 
 interface Props {
-  locale: SupportedLocale;
+  locale: Locale;
 }
 
-const t = translations[Astro.props.locale].footer;
+const t = getTranslations(Astro.props.locale).footer;
 const currentYear = new Date().getFullYear();
 ---
 

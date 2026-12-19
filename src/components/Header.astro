@@ -1,14 +1,14 @@
 ---
-import { DEFAULT_CONSTANTS } from "../scripts/calculator";
-import { translations, type SupportedLocale } from "../scripts/i18n";
+import { getTranslations, type Locale } from "../scripts/i18n";
 
 interface Props {
-  locale: SupportedLocale;
+  locale: Locale;
+  taxYear: number;
 }
 
-const { locale } = Astro.props;
-const t = translations[locale];
-const languages: { code: SupportedLocale; label: string; name: string }[] = [
+const { locale, taxYear } = Astro.props;
+const t = getTranslations(locale);
+const languages: { code: Locale; label: string; name: string }[] = [
   { code: "kk", label: "ҚАЗ", name: "Қазақ тілі" },
   { code: "ru", label: "РУС", name: "Русский язык" },
   { code: "en", label: "ENG", name: "English" },
@@ -20,7 +20,7 @@ const languages: { code: SupportedLocale; label: string; name: string }[] = [
     <div class="brand-title-group">
       <h1>
         <span data-i18n="header.title">{t.header.title}</span>
-        <span class="brand-badge">{DEFAULT_CONSTANTS.taxYear}</span>
+        <span class="brand-badge">{taxYear}</span>
       </h1>
       <p class="brand-subtitle" data-i18n="header.subtitle">
         {t.header.subtitle}

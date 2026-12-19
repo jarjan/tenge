@@ -1,14 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   MAX_AMOUNT,
-  MIN_AMOUNT,
-  TAX_RULES_2026,
-  calculateFromGross,
-  calculateFromNet,
+  calculateFromGross as fromGross,
+  calculateFromNet as fromNet,
   clampAmount,
-  formatRate,
-  ipnMonthlyThreshold,
+  type CalculationOptions,
 } from "./calculator";
+import { TAX_RULES_2026, ipnMonthlyThreshold } from "./tax-rules";
+
+// Pinned to 2026 so these tests give the same result in any year
+const rules = TAX_RULES_2026;
+const calculateFromGross = (gross: number, options: CalculationOptions = {}) =>
+  fromGross(gross, { rules, ...options });
+const calculateFromNet = (net: number, options: CalculationOptions = {}) =>
+  fromNet(net, { rules, ...options });
 
 describe("calculateFromGross (2026 rules)", () => {
   // Reference example from published 2026 payroll guides (1cbit.kz)
@@ -45,15 +50,15 @@ describe("calculateFromGross (2026 rules)", () => {
   });
 
   it("applies the minimum social contribution base of 1 МЗП", () => {
-    const b = calculateFromGross(MIN_AMOUNT);
+    const b = calculateFromGross(85000);
     expect(b.so).toBe(85000 * 0.05);
   });
 
   it("no longer applies the abolished 90% correction to small salaries", () => {
-    const b = calculateFromGross(MIN_AMOUNT);
+    const b = calculateFromGross(85000);
     // (85 000 − 8 500 − 1 700 − 129 750) < 0 → no tax at minimum wage
     expect(b.ipn).toBe(0);
-    const noDeduction = calculateFromGross(MIN_AMOUNT, { useStandardDeduction: false });
+    const noDeduction = calculateFromGross(85000, { useStandardDeduction: false });
     expect(noDeduction.ipn).toBe((85000 - 8500 - 1700) * 0.1);
   });
 
@@ -69,7 +74,7 @@ describe("calculateFromGross (2026 rules)", () => {
   it("applies the 15% progressive ИПН rate above 8 500 МРП a year", () => {
     const gross = 5_000_000;
     const b = calculateFromGross(gross);
-    const threshold = ipnMonthlyThreshold();
+    const threshold = ipnMonthlyThreshold(rules);
     expect(threshold).toBeCloseTo((8500 * 4325) / 12, 6);
 
     const taxBase = gross - 425000 - 34000 - 129750;
@@ -110,16 +115,11 @@ describe("calculateFromNet", () => {
   });
 });
 
-describe("helpers", () => {
-  it("clamps amounts into the supported range", () => {
-    expect(clampAmount(1)).toBe(MIN_AMOUNT);
-    expect(clampAmount(Number.POSITIVE_INFINITY)).toBe(MIN_AMOUNT);
-    expect(clampAmount(1e20)).toBe(MAX_AMOUNT);
-    expect(clampAmount(123456.7)).toBe(123457);
-  });
-
-  it("formats rates as percentages", () => {
-    expect(formatRate(TAX_RULES_2026.soRate)).toBe("5%");
-    expect(formatRate(TAX_RULES_2026.opvrRate)).toBe("3.5%");
+describe("clampAmount", () => {
+  it("keeps amounts in the supported range", () => {
+    expect(clampAmount(1, 85000)).toBe(85000);
+    expect(clampAmount(Number.POSITIVE_INFINITY, 85000)).toBe(85000);
+    expect(clampAmount(1e20, 85000)).toBe(MAX_AMOUNT);
+    expect(clampAmount(123456.7, 85000)).toBe(123457);
   });
 });
