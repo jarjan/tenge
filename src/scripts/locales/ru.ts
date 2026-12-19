@@ -7,7 +7,7 @@ export const ru = (f: Figures): LocaleContent => ({
     description: `Быстрый расчет зарплаты на руки и оклада (в месяц и за год), налогов (ОПВ, ИПН, ВОСМС) и эквивалентов в USD / EUR по правилам ${f.rules.taxYear} года.`,
   },
   header: {
-    title: "Теңге.work",
+    title: "Теңге",
     subtitle: "Калькулятор зарплаты в Казахстане",
     themeToggle: "Сменить тему",
     langSelect: "Выбор языка",

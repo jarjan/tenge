@@ -7,7 +7,7 @@ export const en = (f: Figures): LocaleContent => ({
     description: `Quick & simple ${f.rules.taxYear} salary calculator for Kazakhstan: monthly and yearly take-home pay, gross salary, taxes (OPV, IPN, VOSMS), and USD/EUR conversions.`,
   },
   header: {
-    title: "Tenge.work",
+    title: "Tenge",
     subtitle: "Kazakhstan Salary Calculator",
     themeToggle: "Toggle Theme",
     langSelect: "Select Language",

@@ -47,6 +47,10 @@
   gap: 0.5rem;
 }
 
+.brand-domain {
+  color: var(--pane-accent);
+}
+
 .brand-badge {
   font-size: 0.75rem;
   font-weight: 500;

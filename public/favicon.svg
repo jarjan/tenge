@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="7" fill="#4fc596"/>
+  <!-- ₸ on even coordinates, so its edges stay sharp at 16px -->
+  <path fill="#0c100f" d="M6 6h20v4H6zM6 12h20v4h-8v10h-4V16H6z"/>
+</svg>

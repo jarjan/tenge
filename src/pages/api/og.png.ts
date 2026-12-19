@@ -80,9 +80,9 @@ export const GET: APIRoute = async ({ url }) => {
   const titleBar = group(
     90,
     38,
-    `<rect width="52" height="52" rx="8" fill="#f2c230"/>`,
-    text(26, 36, "₸", { size: 28, color: "#17191b", weight: 700, anchor: "middle" }),
-    text(68, 26, header.title, { size: 25, color: COLORS.text, weight: 700 }),
+    // Same mark as public/favicon.svg
+    `<g transform="scale(${52 / 32})"><rect width="32" height="32" rx="7" fill="${COLORS.net}"/><path fill="#0c100f" d="M6 6h20v4H6zM6 12h20v4h-8v10h-4V16H6z"/></g>`,
+    `<text x="68" y="26" fill="${COLORS.text}" font-size="25" font-weight="700">${escapeXml(header.title)}<tspan fill="${COLORS.net}">.work</tspan></text>`,
     text(68, 46, header.subtitle, { size: 13, color: COLORS.textSecondary, weight: 400 }),
     text(1020, 30, "tenge.work", { size: 15, color: COLORS.textSecondary, anchor: "end" }),
   );
