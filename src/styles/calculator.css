@@ -486,6 +486,7 @@
 
 /* Tax term tooltip triggers */
 .tax-term-info {
+  position: relative;
   cursor: help;
   text-decoration: underline dotted var(--border-strong);
   text-underline-offset: 4px;
@@ -498,7 +499,7 @@
 }
 
 .floating-tooltip {
-  position: fixed;
+  position: absolute;
   z-index: 9999;
   max-width: min(320px, calc(100vw - 32px));
   background: var(--bg-surface);
@@ -634,6 +635,29 @@
   /* The USD/EUR column is already shown in the headline figures */
   .flow-table .col-fx {
     display: none;
+  }
+}
+
+/* Comfortable touch targets */
+@media (max-width: 900px), (pointer: coarse) {
+  .lang-btn,
+  .mode-btn,
+  .preset-chip,
+  .action-btn,
+  .toggle-label {
+    min-height: 48px;
+  }
+
+  .theme-toggle-btn {
+    width: 48px;
+    height: 48px;
+  }
+
+  /* Extends the tappable area of a term without moving the text */
+  .tax-term-info::after {
+    content: "";
+    position: absolute;
+    inset: -15px -8px;
   }
 }
 

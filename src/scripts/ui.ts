@@ -128,6 +128,11 @@ function applyTranslations(): void {
   all("[data-i18n]").forEach((el) => {
     el.textContent = translate(el.dataset.i18n!);
   });
+  all("[data-i18n-label]").forEach((el) => {
+    const label = translate(el.dataset.i18nLabel!);
+    el.setAttribute("aria-label", label);
+    if (el.title) el.title = label;
+  });
 
   // The sentence is split around its two figures, see Calculator.astro
   const [beforeNet, between, afterPension] = calculator.flowThesis.split(/\{net\}|\{pension\}/);

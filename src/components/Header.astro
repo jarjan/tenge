@@ -30,7 +30,7 @@ const languages: { code: Locale; label: string; name: string }[] = [
 
   <div class="header-controls">
     <!-- Language Switcher -->
-    <div class="lang-switcher" role="group" aria-label={t.header.langSelect}>
+    <div class="lang-switcher" role="group" aria-label={t.header.langSelect} data-i18n-label="header.langSelect">
       {languages.map(({ code, label, name }) => (
         <button
           class:list={["lang-btn", { active: code === locale }]}
@@ -46,7 +46,7 @@ const languages: { code: Locale; label: string; name: string }[] = [
     </div>
 
     <!-- Theme Toggle -->
-    <button id="theme-toggle-btn" class="theme-toggle-btn" type="button" aria-label={t.header.themeToggle} title={t.header.themeToggle}>
+    <button id="theme-toggle-btn" class="theme-toggle-btn" type="button" aria-label={t.header.themeToggle} data-i18n-label="header.themeToggle" title={t.header.themeToggle}>
       <svg class="sun-icon" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="5"></circle>
         <line x1="12" y1="1" x2="12" y2="3"></line>

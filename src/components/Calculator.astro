@@ -8,8 +8,8 @@ import { calculate, copyFor, lowestAmount, type CalcParams } from "../scripts/pa
 /*
  * Server-rendered first paint. In the browser ui.ts keeps it up to date through
  * data attributes:
- *   data-i18n                   path of the text in the copy
- *   data-amount + data-format   breakdown field, shown as "month", "year" or "fx"
+ *   data-i18n, data-i18n-label   path of the text or aria-label in the copy
+ *   data-amount + data-format    breakdown field, shown as "month", "year" or "fx"
  */
 interface Props {
   params: CalcParams;
@@ -79,7 +79,7 @@ const ratesText = `1$ ≈ ${money(DEFAULT_RATES.usd)} · 1€ ≈ ${money(DEFAUL
     <slot name="header" />
 
     <section class="controls" aria-labelledby="input-help-text">
-      <div class="mode-pills" role="radiogroup" aria-label={t.directionLabel}>
+      <div class="mode-pills" role="radiogroup" aria-label={t.directionLabel} data-i18n-label="calculator.directionLabel">
         <button
           id="mode-btn-net"
           class:list={["mode-btn", { active: mode === "net" }]}
@@ -161,7 +161,7 @@ const ratesText = `1$ ≈ ${money(DEFAULT_RATES.usd)} · 1€ ≈ ${money(DEFAUL
   </aside>
 
   <main class="results-pane">
-    <section class="kpi-row" aria-label={t.monthlyNet}>
+    <section class="kpi-row" aria-label={t.monthlyNet} data-i18n-label="calculator.monthlyNet">
       {headlines.map(({ amount, label }) => (
         <div class:list={["kpi", { "kpi-net": amount === "netSalary" }]}>
           <span class="kpi-label" data-i18n={`calculator.${label}`}>{t[label]}</span>

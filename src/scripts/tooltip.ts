@@ -31,8 +31,8 @@ function show(trigger: HTMLElement, tooltips: Tooltips): void {
   const fitsBelow = below + height <= window.innerHeight - VIEWPORT_MARGIN;
   const top = fitsBelow ? below : Math.max(VIEWPORT_MARGIN, anchor.top - height - TRIGGER_GAP);
 
-  el.style.left = `${left}px`;
-  el.style.top = `${top}px`;
+  el.style.left = `${left + window.scrollX}px`;
+  el.style.top = `${top + window.scrollY}px`;
 }
 
 function hide(): void {
@@ -41,17 +41,39 @@ function hide(): void {
   popover().hidden = true;
 }
 
-/** Wires up the explained tax terms */
+/**
+ * Wires up the explained tax terms: hover with a mouse, tap to toggle on a
+ * touchscreen, focus (and Enter/Space to toggle) with a keyboard.
+ */
 export function initTooltips(getTooltips: () => Tooltips): void {
   document.querySelectorAll<HTMLElement>(".tax-term-info").forEach((trigger) => {
     const open = () => show(trigger, getTooltips());
     const toggle = () => (activeTrigger === trigger ? hide() : open());
 
-    trigger.addEventListener("mouseenter", open);
-    trigger.addEventListener("mouseleave", hide);
-    trigger.addEventListener("focus", open);
+    trigger.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "mouse") open();
+    });
+    trigger.addEventListener("pointerleave", (e) => {
+      if (e.pointerType === "mouse") hide();
+    });
+
+    // A press also moves focus, so only keyboard focus opens the tooltip here
+    trigger.addEventListener("focus", () => {
+      if (trigger.matches(":focus-visible")) open();
+    });
     trigger.addEventListener("blur", hide);
-    trigger.addEventListener("click", toggle);
+
+    let pressedWithMouse = false;
+    trigger.addEventListener("pointerdown", (e) => {
+      pressedWithMouse = e.pointerType === "mouse";
+    });
+    trigger.addEventListener("click", () => (pressedWithMouse ? open() : toggle()));
+
+    trigger.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      toggle();
+    });
   });
 
   document.addEventListener("click", (e) => {
