@@ -58,6 +58,7 @@ function renderControls(): void {
   });
 
   byId<HTMLInputElement>("deduction-toggle").checked = state.useDeduction;
+  byId<HTMLInputElement>("opvr-toggle").checked = state.useOpvr;
 
   all<HTMLButtonElement>(".lang-btn").forEach((button) => {
     const isActive = button.dataset.lang === state.locale;
@@ -107,6 +108,7 @@ function updateUrl(): void {
   const setFlag = (name: string, enabled: boolean) =>
     enabled ? url.searchParams.delete(name) : url.searchParams.set(name, "false");
   setFlag("deduction", state.useDeduction);
+  setFlag("opvr", state.useOpvr);
 
   window.history.replaceState({}, "", url);
 }
@@ -267,6 +269,9 @@ export function initApp(): void {
   });
   byId("deduction-toggle").addEventListener("change", (e) => {
     changeState({ useDeduction: (e.target as HTMLInputElement).checked });
+  });
+  byId("opvr-toggle").addEventListener("change", (e) => {
+    changeState({ useOpvr: (e.target as HTMLInputElement).checked });
   });
 
   all<HTMLButtonElement>(".lang-btn").forEach((button) => {

@@ -24,6 +24,8 @@ export const ru = (f: Figures): LocaleContent => ({
 
     deductionLabel: `Базовый налоговый вычет ${f.deductionMrp} МРП`,
     deductionHint: `Уменьшает налог на ${f.deductionSaving} в месяц (база вычета ${f.deductionAmount})`,
+    opvrLabel: "Сотрудник родился в 1975 году или позже",
+    opvrHint: `Работодатель платит ОПВР (${f.rate.opvr}), на сумму на руки не влияет`,
 
     monthlyNet: "Зарплата на руки (в месяц)",
     yearlyNet: "Зарплата на руки (за год)",

@@ -5,6 +5,7 @@ export type CalcMode = "net" | "gross";
 
 export interface CalculationOptions {
   useStandardDeduction?: boolean; // Базовый вычет 30 МРП
+  includeOpvr?: boolean; // ОПВР платится только за родившихся с 1975 года
   rules?: TaxRules;
 }
 
@@ -45,7 +46,7 @@ export function calculateFromGross(
   grossAmount: number,
   options: CalculationOptions = {},
 ): SalaryBreakdown {
-  const { useStandardDeduction = true, rules = currentRules() } = options;
+  const { useStandardDeduction = true, includeOpvr = true, rules = currentRules() } = options;
   const { mzp, mrp } = rules;
 
   const gross = Math.max(0, grossAmount || 0);
@@ -73,7 +74,7 @@ export function calculateFromGross(
 
   // ООСМС (МӘМСА) and ОПВР (ЖМЗВ) are capped
   const oosms = Math.min(gross, rules.oosmsMaxMzp * mzp) * rules.oosmsRate;
-  const opvr = Math.min(gross, rules.opvrMaxMzp * mzp) * rules.opvrRate;
+  const opvr = includeOpvr ? Math.min(gross, rules.opvrMaxMzp * mzp) * rules.opvrRate : 0;
 
   const totalEmployerTaxes = so + oosms + opvr + sn;
 

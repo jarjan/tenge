@@ -25,6 +25,8 @@ export const kk = (f: Figures) => ({
 
     deductionLabel: `${f.deductionMrp} АЕК базалық шегерім`,
     deductionHint: `Салықты ${f.deductionSaving}-ге азайтады (${f.deductionAmount} шегерім базасы)`,
+    opvrLabel: "Қызметкер 1975 жылы немесе кейін туған",
+    opvrHint: `Жұмыс беруші ЖМЗВ (ОПВР ${f.rate.opvr}) төлейді, қолға алатын сомаға әсер етпейді`,
 
     monthlyNet: "Айлық таза табыс (Net)",
     yearlyNet: "Жылдық таза табыс",
@@ -106,7 +108,7 @@ export const kk = (f: Figures) => ({
       },
       opvr: {
         title: "Жұмыс берушінің зейнетақы жарнасы (ЖМЗВ / ОПВР)",
-        desc: `1975 жылдан кейін туған жұмыскерлер үшін жұмыс берушінің өз есебінен төленетін ${f.rate.opvr} зейнетақы жарнасы. Ең жоғарғы шегі — ${f.rules.opvrMaxMzp} ЕТЖ.`,
+        desc: `1975 жылы және одан кейін туған жұмыскерлер үшін жұмыс берушінің өз есебінен төленетін ${f.rate.opvr} зейнетақы жарнасы. Ең жоғарғы шегі — ${f.rules.opvrMaxMzp} ЕТЖ.`,
         formula: `Оклад × ${f.rate.opvr} (макс ${f.opvrCap})`,
       },
       sn: {

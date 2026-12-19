@@ -24,6 +24,8 @@ export const en = (f: Figures): LocaleContent => ({
 
     deductionLabel: `${f.deductionMrp} MRP basic tax deduction`,
     deductionHint: `Reduces income tax by ${f.deductionSaving}/mo (${f.deductionAmount} deduction base)`,
+    opvrLabel: "Employee born in 1975 or later",
+    opvrHint: `Employer pays OPVR (${f.rate.opvr}); take-home pay is not affected`,
 
     monthlyNet: "Take-Home Pay (Monthly)",
     yearlyNet: "Take-Home Pay (Yearly)",

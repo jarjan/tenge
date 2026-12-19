@@ -150,3 +150,13 @@ describe("minAmount", () => {
     expect(minAmount("net", { rules: TAX_RULES_2027 })).toBe(96800);
   });
 });
+
+describe("ОПВР option", () => {
+  it("changes the employer cost but not take-home pay", () => {
+    const included = calculateFromGross(300000);
+    const excluded = calculateFromGross(300000, { includeOpvr: false });
+    expect(excluded.opvr).toBe(0);
+    expect(excluded.netSalary).toBe(included.netSalary);
+    expect(included.totalEmployerCost - excluded.totalEmployerCost).toBe(10500);
+  });
+});

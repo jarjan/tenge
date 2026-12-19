@@ -16,7 +16,7 @@ interface Props {
 }
 
 const { params } = Astro.props;
-const { locale, mode, amount, useDeduction } = params;
+const { locale, mode, amount, useDeduction, useOpvr } = params;
 const t = copyFor(params).calculator;
 const b = calculate(params);
 
@@ -147,6 +147,14 @@ const ratesText = `1$ ≈ ${money(DEFAULT_RATES.usd)} · 1€ ≈ ${money(DEFAUL
         <span class="toggle-text">
           <strong data-i18n="calculator.deductionLabel">{t.deductionLabel}</strong>
           <span class="toggle-hint" data-i18n="calculator.deductionHint">{t.deductionHint}</span>
+        </span>
+      </label>
+
+      <label class="toggle-label" for="opvr-toggle">
+        <input id="opvr-toggle" class="toggle-checkbox" type="checkbox" checked={useOpvr} />
+        <span class="toggle-text">
+          <strong data-i18n="calculator.opvrLabel">{t.opvrLabel}</strong>
+          <span class="toggle-hint" data-i18n="calculator.opvrHint">{t.opvrHint}</span>
         </span>
       </label>
     </section>

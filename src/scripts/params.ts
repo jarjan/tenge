@@ -18,13 +18,16 @@ export interface CalcParams {
   amount: number;
   locale: Locale;
   useDeduction: boolean;
+  /** Whether the employer pays ОПВР (employee born in 1975 or later) */
+  useOpvr: boolean;
   taxYear: number;
 }
 
-type OptionParams = Pick<CalcParams, "useDeduction" | "taxYear">;
+type OptionParams = Pick<CalcParams, "useDeduction" | "useOpvr" | "taxYear">;
 
 const calculationOptions = (p: OptionParams): CalculationOptions => ({
   useStandardDeduction: p.useDeduction,
+  includeOpvr: p.useOpvr,
   rules: rulesForYear(p.taxYear),
 });
 
@@ -58,6 +61,7 @@ export function parseCalcParams(
     amount: DEFAULT_AMOUNT,
     locale: isLocale(lang) ? lang : DEFAULT_LOCALE,
     useDeduction: isEnabled("deduction"),
+    useOpvr: isEnabled("opvr"),
     taxYear,
   };
 
